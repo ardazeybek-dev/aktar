@@ -21,7 +21,7 @@ CIKTI = KOK / "cikti"
 
 
 def png_uret(html_yolu: Path, png_yolu: Path) -> Path | None:
-    """HTML raporu tek parca PNG'ye cevirir (Bionluk'tan gonderilebilsin diye)."""
+    """Render the HTML report as a single PNG, easy to share."""
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
