@@ -1,0 +1,60 @@
+name: Release
+
+# Builds the Windows program, starts it once to prove it opens, then publishes it.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version without the v, e.g. 1.0.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Check the version format
+        shell: pwsh
+        run: if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { throw "Bad version: $env:VERSION" }
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Core tests
+        run: python testler/testler.py
+      - name: Build
+        run: python paket_yap.py
+      - name: The program opens its window
+        shell: pwsh
+        run: |
+          # Start a copy, so nothing it writes ends up in the published folder.
+          Copy-Item build/dist/Aktar smoke -Recurse
+          $p = Start-Process smoke/Aktar.exe -PassThru
+          $title = ''
+          foreach ($i in 1..60) {
+            Start-Sleep 1
+            $p.Refresh()
+            if ($p.HasExited) { throw "Exited with code $($p.ExitCode)" }
+            if ($p.MainWindowTitle) { $title = $p.MainWindowTitle; break }
+          }
+          Write-Host "Window: '$title'"
+          Stop-Process -Id $p.Id
+          if ($title -ne 'Aktar') { throw 'The Aktar window did not appear' }
+      - name: Zip and publish
+        shell: pwsh
+        run: |
+          $zip = "Aktar-$env:VERSION-windows.zip"
+          Compress-Archive build/dist/Aktar $zip
+          $sha = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          "$sha  $zip" | Out-File "$zip.sha256" -Encoding ascii
+          $notes = "Extract the whole folder and run ``Aktar.exe``. No Python needed; Chrome or Edge must be installed.`n`nThe program is not code-signed, so Windows may show a SmartScreen warning on first run.`n`nSHA-256: ``$sha``"
+          gh release create "v$env:VERSION" $zip "$zip.sha256" --target $env:GITHUB_SHA --title "Aktar $env:VERSION" --notes $notes
