@@ -677,5 +677,26 @@ class ExcelCiktisi(unittest.TestCase):
         self.assertEqual((hucre.data_type, hucre.value), ("s", metin))
 
 
+class ImzalayanOnayi(unittest.TestCase):
+    """Tamam dugmesi pencereyi kapatir; tiklama hatasi her zaman basarisizlik degildir."""
+
+    def _gunluk(self, pencere_kapandi):
+        from tarifler.tefbis import TefbisTarifi
+        motor = mock.MagicMock()
+        motor.ayarlar.secim = {}
+        motor.sayfa.is_closed.return_value = pencere_kapandi
+        motor.dugme.return_value.click.side_effect = RuntimeError("Target closed")
+        motor.sayfa_dursun.side_effect = RuntimeError("Target closed")
+        motor.ekran_hatasi.return_value = ""
+        TefbisTarifi()._kaydi_tamamla(motor)
+        return motor._log.call_args.args[0]
+
+    def test_pencere_kapandiysa_onay_verilmistir(self):
+        self.assertEqual(self._gunluk(True), "imzalayan onaylandı")
+
+    def test_pencere_aciksa_kullanici_uyarilir(self):
+        self.assertIn("onaylanamadı", self._gunluk(False))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
