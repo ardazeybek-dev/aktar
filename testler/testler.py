@@ -46,6 +46,18 @@ class TutarVeTarih(unittest.TestCase):
         self.assertEqual(tutar_parse("1.250,00 TL"), 1250.0)
         self.assertEqual(tutar_parse("936,29"), 936.29)
 
+    def test_giden_para_gelen_sanilmaz(self):
+        """Isaret kacarsa giden para veli odemesi gibi panele girilir."""
+        for yazim in ("₺-75,50", "TL -75,50", "(75,50)", "(75,50) TL", "75,50-", "75,50- TL",
+                      "\u221275,50", "\u201375,50", "75,50 (B)", "75,50 TL B"):
+            self.assertEqual(tutar_parse(yazim), -75.5, yazim)
+        for yazim in ("75,50", "+75,50", "₺75,50", "75,50 (A)", "75,50 A", "75,50 TL"):
+            self.assertEqual(tutar_parse(yazim), 75.5, yazim)
+
+    def test_ingilizce_bicim(self):
+        self.assertEqual(tutar_parse("22,936.29"), 22936.29)
+        self.assertEqual(tutar_parse("-1,250.00"), -1250.0)
+
     def test_hucre_zaten_sayiysa_bozulmaz(self):
         """En sinsi hata: float'i str'e cevirip noktayi silmek (111111.0 -> 1111110)."""
         self.assertEqual(tutar_parse(111111), 111111.0)

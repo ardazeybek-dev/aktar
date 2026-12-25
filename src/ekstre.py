@@ -90,6 +90,7 @@ def tutar_parse(v):
     """Turkce sayi formatini float'a cevirir.
 
     '-22.936,29' -> -22936.29   |   '1.250,00 TL' -> 1250.0
+    '(75,50) TL', '75,50-', '75,50 (B)' -> -75.5   (giden para, odeme sayilmamali)
     Hucre zaten sayiysa oldugu gibi doner (str'e cevirip nokta silme tuzagi yok).
     """
     if v is None:
@@ -100,12 +101,22 @@ def tutar_parse(v):
     s = _metin(v)
     if not s:
         return None
-    s = re.sub(r"[^\d,.\-+]", "", s)          # TL, bosluk, para simgesi vs. at
+    s = re.sub("[\u2212\u2013\u2012]", "-", s)     # bazi disa aktarimlar uzun eksi yazar
+    bayrak = re.search(r"\d[^\dA-Za-z]*(?:TL|TRY)?[ (]*\b([BA])\)?$", s, re.I)  # borc / alacak
+    if bayrak:
+        s = s[:bayrak.start(1)].rstrip(" (")
+    s = re.sub(r"[^\d,.\-+()]", "", s)        # TL, bosluk, para simgesi vs. at
+    eksi = (s.startswith("-") or s.endswith("-") or (s.startswith("(") and s.endswith(")"))
+            or bool(bayrak and bayrak.group(1) in "Bb"))
+    s = re.sub(r"[^\d,.]", "", s)
     if not s:
         return None
 
-    if "," in s and "." in s:                  # 22.936,29 -> binlik nokta + ondalik virgul
-        s = s.replace(".", "").replace(",", ".")
+    if "," in s and "." in s:                  # sonda gelen ayirici ondaliktir
+        if s.rfind(",") > s.rfind("."):        # 22.936,29
+            s = s.replace(".", "").replace(",", ".")
+        else:                                  # 22,936.29
+            s = s.replace(",", "")
     elif "," in s:                             # 936,29
         s = s.replace(",", ".")
     # sadece nokta varsa: 22.936 mi 22.936 TL mi? son parca 3 hane ise binliktir
@@ -114,7 +125,7 @@ def tutar_parse(v):
         if len(parcalar[-1]) == 3:
             s = "".join(parcalar)
     try:
-        return float(s)
+        return -float(s) if eksi else float(s)
     except ValueError:
         return None
 
