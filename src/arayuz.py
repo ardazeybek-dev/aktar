@@ -29,7 +29,7 @@ import kilit                                                    # noqa: E402
 import sablon                                                   # noqa: E402
 import panel                                                    # noqa: E402
 import tarifler                                                 # noqa: E402
-from ekstre import EkstreHatasi, satirlari_oku, ust_bilgi_oku   # noqa: E402
+from ekstre import EkstreHatasi, diger_sayfalar, satirlari_oku, ust_bilgi_oku   # noqa: E402
 from eslestir import (EslestirmeHatasi, cocuk_listesi_yukle,    # noqa: E402
                       normalize, satirlari_eslestir)
 from rapor import excel_cikti, html_rapor, ozet                 # noqa: E402
@@ -858,6 +858,15 @@ class Uygulama(tk.Tk):
         self.ayarlar["son_ekstre"] = self.ekstre_yolu.get()
         self._tabloyu_doldur()
         self._ayarlari_sakla()
+
+        baska = diger_sayfalar(self.ekstre_yolu.get())
+        if baska:
+            messagebox.showwarning(
+                BASLIK,
+                "Bu dosyanın yalnızca açık olan sayfası okundu.\n\n"
+                f"Şu sayfalarda da hareket var, onlar okunmadı: {', '.join(baska)}\n\n"
+                "Onları da girmek için dosyayı Excel'de açın, o sayfaya geçip kaydedin "
+                "ve yeniden yükleyin.")
 
     def _tabloyu_doldur(self):
         self.tablo.delete(*self.tablo.get_children())

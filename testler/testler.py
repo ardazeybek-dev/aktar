@@ -19,7 +19,8 @@ sys.path.insert(0, str(KOK / "src"))
 
 import depo                                                     # noqa: E402
 import kilit                                                    # noqa: E402
-from ekstre import baslik_satirini_bul, satirlari_oku, tarih_parse, tutar_parse, ust_bilgi_oku  # noqa: E402
+from ekstre import (baslik_satirini_bul, diger_sayfalar, satirlari_oku,  # noqa: E402
+                    tarih_parse, tutar_parse, ust_bilgi_oku)
 from eslestir import (aciklamadan_tc_cek, aidat_disi_sinyal,      # noqa: E402
                       cocuk_bul, cocuk_listesi_yukle, normalize,
                       satirlari_eslestir, tc_gecerli_mi)
@@ -143,6 +144,24 @@ class EkstreOkuma(unittest.TestCase):
                     oku(yol)
                 self.assertIn("bulunamadi", str(hata.exception))
                 yol.rename(yol.with_suffix(".tmp")).rename(yol)
+
+    def test_okunmayan_sayfalar_soylenir(self):
+        """Her ay ayri sayfadaysa yalniz acik sayfa okunur, oburleri susulmaz."""
+        with tempfile.TemporaryDirectory() as gecici:
+            yol = Path(gecici) / "aylar.xlsx"
+            kitap = openpyxl.Workbook()
+            kitap.active.title = "Notlar"
+            for ay in ("Ocak", "Şubat", "Boş"):
+                sayfa = kitap.create_sheet(ay)
+                sayfa.append(["Tarih", "Açıklama", "Tutar"])
+                if ay != "Boş":
+                    sayfa.append(["01.12.2026", "AYŞE YILMAZ", "1.250,00"])
+            kitap.active = 1
+            kitap.save(yol)
+            self.assertEqual(len(satirlari_oku(yol)), 1)
+            self.assertEqual(diger_sayfalar(yol), ["Şubat"])
+            yol.rename(yol.with_suffix(".tmp"))         # dosya kilitli kalmadi
+        self.assertEqual(diger_sayfalar(EKSTRE), [])
 
     def test_valor_tarihi_islem_tarihi_sanilmaz(self):
         kitap = openpyxl.Workbook()
