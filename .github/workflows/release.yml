@@ -26,7 +26,8 @@ jobs:
           cache: pip
       - name: Check the version format
         shell: pwsh
-        run: if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { throw "Bad version: $env:VERSION" }
+        run: |
+          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { throw "Bad version: $env:VERSION" }
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
       - name: Core tests
