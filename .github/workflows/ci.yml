@@ -28,7 +28,7 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: pip install -r requirements.txt
-      - name: Core tests (57)
+      - name: Core tests
         run: python testler/testler.py
       - name: Resilience tests (39)
         run: python testler/dayaniklilik_testi.py

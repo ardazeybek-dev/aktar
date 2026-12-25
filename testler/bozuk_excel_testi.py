@@ -2,7 +2,7 @@
 """
 bozuk_excel_testi.py — Bozuk bicimlendirmeli Excel dosyalarinin okunmasi.
 
-Musteride cikan gercek hata: baska programla uretilmis .xlsx dosyasi
+Baska programla uretilmis .xlsx dosyasi
 openpyxl ile acilmiyordu:
     Excel dosyasi acilamadi: expected <class 'openpyxl.styles.fills.Fill'>
 
@@ -53,7 +53,7 @@ def kontrol(ad, sart):
 
 
 def _stil_bozan(kaynak: Path, hedef: Path, blok: bytes = b"fills") -> Path:
-    """Gercek musteri hatasini taklit eder: stil blogunu gecersiz yapar."""
+    """Stil blogunu gecersiz yapar."""
     with zipfile.ZipFile(kaynak) as girdi, \
             zipfile.ZipFile(hedef, "w", zipfile.ZIP_DEFLATED) as cikti:
         for oge in girdi.infolist():
@@ -76,7 +76,7 @@ def main() -> int:
         kontrol("gereksiz gecici kopya uretilmedi", g is None)
         temizle(g)
 
-        print("\n2) Bozuk bicimlendirmeli dosya (musteri hatasi)")
+        print("\n2) Bozuk bicimlendirmeli dosya")
         bozuk = _stil_bozan(saglam, calisma / "bozuk.xlsx")
         patladi = False
         try:

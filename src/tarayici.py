@@ -6,7 +6,7 @@ NEDEN VAR:
 Playwright tarayiciyi kendisi baslattiginda Chrome "test yazilimi tarafindan
 kontrol ediliyor" bilgi cubugunu gosterir ve otomasyon bayraklariyla acilir.
 MEB/MEBBIS gibi kamu siteleri bu bayraklari taniyip girisi reddedebiliyor;
-musteride tam bu yasandi - sayfa hic acilmadi.
+sayfa hic acilmiyor.
 
 COZUM: Chrome'u kendimiz normal bir surec olarak baslatiyoruz (sadece uzaktan
 hata ayiklama portu acik), sonra Playwright'i o surece BAGLIYORUZ. Tarayici

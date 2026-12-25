@@ -212,7 +212,7 @@ Python 3.11+. Bağımlılıklar: `openpyxl`, `rapidfuzz`, `playwright`.
 sistemi ve Python sürümünde koşar:
 
 ```bash
-python testler/testler.py             # 57 test — okuma, eşleştirme, mükerrer koruma
+python testler/testler.py             # 66 test — okuma, eşleştirme, mükerrer koruma
 python testler/dayaniklilik_testi.py  # 39 test — bozuk girdi, farklı banka düzenleri
 python testler/bozuk_excel_testi.py   # 17 test — kilitli/bozuk Excel kurtarma
 ```

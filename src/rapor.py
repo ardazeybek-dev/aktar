@@ -141,12 +141,9 @@ def html_rapor(sonuc: list[dict], hedef: str | Path, *, baslik: str,
     p.append("</div>")
 
     if demo_notu:
-        p.append("<div class='not'><b>Bu bir demo çıktısıdır.</b> Gönderdiğiniz Mayıs "
-                 "ekstresi hiç elle düzeltilmeden, olduğu gibi okundu. "
-                 "T.C. numaraları <b>örnek listeden</b> gelmektedir — gerçek öğrenci "
-                 "kimlik numarası kullanılmamıştır. Tutarlar dosyada sizin tarafınızdan "
-                 "maskelendiği için aynı görünüyor; program gerçek tutarları da aynı "
-                 "şekilde okur. Gerçek kullanımda kendi öğrenci listeniz okunur ve "
+        p.append("<div class='not'><b>Bu bir demo çıktısıdır.</b> Ekstre ve öğrenci "
+                 "listesi uydurmadır, gerçek kişi ya da kimlik numarası içermez. "
+                 "Gerçek kullanımda kendi öğrenci listeniz okunur ve "
                  "veriler bilgisayarınızdan hiçbir yere gönderilmez.</div>")
 
     # --- girilecek kayitlar
@@ -263,6 +260,8 @@ def excel_cikti(sonuc: list[dict], hedef: str | Path) -> Path:
                    etiket, s["sebep"], s["aciklama"]])
         for h in ws[ws.max_row]:
             h.fill = PatternFill("solid", fgColor=renk[s["durum"]])
+            if h.data_type == "f":           # "=..." diye baslayan aciklama formul degil
+                h.data_type = "s"
         ws.cell(ws.max_row, 1).number_format = "DD.MM.YYYY"
         ws.cell(ws.max_row, 4).number_format = "@"
         ws.cell(ws.max_row, 5).number_format = "#,##0.00"

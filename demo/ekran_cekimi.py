@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 ekran_cekimi.py — Programin her ekranini tek tek acar, test eder ve
-musteriye gonderilecek gorselleri uretir.
+README gorsellerini uretir.
 
 Calistirma:  python demo/ekran_cekimi.py
 Cikti:       docs/ klasorune numarali PNG dosyalari
@@ -24,7 +24,7 @@ import depo                                     # noqa: E402
 import kilit                                    # noqa: E402
 import arayuz as main                           # noqa: E402
 
-# Musteri verisi kullanilmaz; ekran goruntuleri uydurma sablon
+# Ekran goruntuleri uydurma sablon
 # dosyalariyla uretilir (gercek isim/T.C./banka kaydi icermez).
 EKSTRE = KOK / "demo" / "ekstre_sablonu.xlsx"
 LISTE = KOK / "demo" / "ogrenci_listesi_sablonu.xlsx"

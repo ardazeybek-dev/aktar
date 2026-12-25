@@ -1177,9 +1177,19 @@ class Uygulama(tk.Tk):
 
 
 def main():
+    onceki_bozuk = depo.bozuk_ayar_dosyasi().exists()
     ayarlar = depo.yukle()
 
     kilit_ekrani = KilitEkrani(ayarlar)
+    if depo.bozuk_ayar_dosyasi().exists() and not onceki_bozuk:
+        kilit_ekrani.after(300, lambda: messagebox.showwarning(
+            "Ayar dosyası okunamadı",
+            "Ayar dosyası bozulmuş, program ilk kurulumdaki gibi açıldı.\n\n"
+            "Daha önce panele girilen kayıtların listesi de bu dosyadaydı. "
+            "Program artık onları tanımaz. Aynı ekstreyi yeniden işlemeden önce "
+            "panelde kayıtlı olanları kontrol edin.\n\n"
+            f"Bozuk dosya saklandı:\n{depo.bozuk_ayar_dosyasi()}",
+            parent=kilit_ekrani))
     # Korumali klasorde (orn. Program Files) sifre ve hafiza diske yazilamaz.
     # Sessizce kaybolmasin diye kullanici daha sifresini kurmadan uyarilir.
     if not depo.yazilabilir_mi():
