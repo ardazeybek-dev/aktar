@@ -49,9 +49,8 @@ KUYRUK_KALIPLARI = re.compile(
 
 
 # Aciklamada bunlardan biri gecerse satir aidat OLMAYABILIR: isim tutsa bile
-# otomatik girilmez, kullaniciya sorulur. (Musterinin ekstresinde 15.000 TL'lik
-# "Fatime Simsek Bagis" satiri var; velinin soyadi listede oldugu icin bir
-# ogrenciye benziyor ama aidat degil.)
+# otomatik girilmez, kullaniciya sorulur. (Bagis yapan velinin soyadi listede oldugu
+# icin satir bir ogrenciye benzer ama aidat degildir.)
 AIDAT_DISI_SINYALLER = (
     (r"\bbagis\w*", "bağış"),
     (r"\bkantin\w*", "kantin geliri"),

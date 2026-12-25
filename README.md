@@ -9,7 +9,7 @@
 [![Playwright](https://img.shields.io/badge/playwright-1.40%2B-2EAD33?logo=playwright&logoColor=white)](https://playwright.dev/python/)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows-0078D6?logo=windows&logoColor=white)](https://github.com/ardazeybek-dev/aktar/releases)
-[![Tests](https://img.shields.io/badge/tests-200%20passing-brightgreen)](#testing)
+[![Tests](https://img.shields.io/badge/tests-200%2B%20passing-brightgreen)](#testing)
 
 [Türkçe README](README.tr.md) · [Download for Windows](https://github.com/ardazeybek-dev/aktar/releases)
 
@@ -260,7 +260,7 @@ Core logic — no browser, no display, so these run on every OS and Python
 version in CI:
 
 ```bash
-python testler/testler.py             # 57 tests — reading, matching, duplicate guard
+python testler/testler.py             # 66 tests — reading, matching, duplicate guard
 python testler/dayaniklilik_testi.py  # 39 tests — malformed input, varied bank layouts
 python testler/bozuk_excel_testi.py   # 17 tests — corrupted Excel recovery
 ```

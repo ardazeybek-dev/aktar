@@ -3,14 +3,14 @@
 testler.py — Programin cekirdek mantigini dogrular.
 
 Calistirma:  python testler.py
-Bu testler musterinin gercek Mayis ekstresi uzerinde calisir; bir degisiklik
-eslestirmeyi bozarsa buradan aninda gorulur.
+Testler demo/ klasorundeki uydurma ekstre ve ogrenci listesiyle calisir.
 """
 import sys
 import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
+from unittest import mock
 
 import openpyxl
 
@@ -23,7 +23,7 @@ from ekstre import baslik_satirini_bul, satirlari_oku, tarih_parse, tutar_parse,
 from eslestir import (aciklamadan_tc_cek, aidat_disi_sinyal,      # noqa: E402
                       cocuk_bul, cocuk_listesi_yukle, normalize,
                       satirlari_eslestir, tc_gecerli_mi)
-from rapor import ozet                                          # noqa: E402
+from rapor import excel_cikti, ozet                                          # noqa: E402
 
 # Konsol Turkce harfleri kodlayamiyorsa cokme, yerine '?' yaz. Windows'ta
 # varsayilan konsol kod sayfasi (cp1252/cp857) 'ı' veya 'ş' harfini kodlayamaz
@@ -220,7 +220,7 @@ class Eslestirme(unittest.TestCase):
 
 
 class EkstredekiTcSutunu(unittest.TestCase):
-    """Musteri ekstreye kendi elle T.C. yazarsa program onu kullanmali."""
+    """Kullanici ekstreye kendi elle T.C. yazarsa program onu kullanmali."""
 
     @classmethod
     def setUpClass(cls):
@@ -253,7 +253,7 @@ class EkstredekiTcSutunu(unittest.TestCase):
 
 
 class EkstreSablonu(unittest.TestCase):
-    """Musteri bankanin dosyasi yerine sablonu doldurursa da okunmali."""
+    """Kullanici bankanin dosyasi yerine sablonu doldurursa da okunmali."""
 
     def test_sablon_okunur(self):
         sablon = KOK / "demo" / "ekstre_sablonu.xlsx"
@@ -264,12 +264,8 @@ class EkstreSablonu(unittest.TestCase):
         self.assertEqual(satirlar[0]["tarih"], date(2026, 5, 21))
 
 
-class MusteriEkstresindenGercekVakalar(unittest.TestCase):
-    """Musterinin gonderdigi ekstre fotografindan alinan gercek satirlar.
-
-    Bu satirlar elimizdeki Mayis dosyasinda yok; fotograftan cikarilip
-    buraya tasindi (fotograf silindi, bilgi burada duruyor).
-    """
+class ZorAciklamalar(unittest.TestCase):
+    """Ornek ekstrede olmayan, yanlis eslesmeye acik aciklamalar (uydurma)."""
 
     @classmethod
     def setUpClass(cls):
@@ -281,8 +277,8 @@ class MusteriEkstresindenGercekVakalar(unittest.TestCase):
         return satirlari_eslestir([satir], self.cocuklar)[0]
 
     def test_bagis_otomatik_girilmez(self):
-        """15.000 TL 'Fatime Simsek Bagis' — velinin soyadi listede olsa bile
-        bagis aidat degildir, program kendiliginden girmemeli."""
+        """Velinin soyadi listede olsa bile bagis aidat degildir, program
+        kendiliginden girmemeli."""
         s = self._isle("Gönd: SUNA ERGÜVEN SUNA ERGÜVEN Bağış 0046-Akbank T.A.Ş",
                        15000.0)
         self.assertEqual(s["durum"], "supheli")
@@ -290,7 +286,7 @@ class MusteriEkstresindenGercekVakalar(unittest.TestCase):
         self.assertIn("bağış", s["sebep"])
 
     def test_kantin_odemesi_girilmez(self):
-        s = self._isle("Talimat No: 156393917-Kantin İl.Baş.Ödemesi Muhasebe Birimi",
+        s = self._isle("Talimat No: 100000001-Kantin İl.Baş.Ödemesi Muhasebe Birimi",
                        -2500.0)
         self.assertEqual(s["durum"], "yok")
 
@@ -302,8 +298,8 @@ class MusteriEkstresindenGercekVakalar(unittest.TestCase):
         self.assertEqual(s["cocuk_ad"], "")
 
     def test_listede_olmayan_cocuk_baskasina_yazilmaz(self):
-        """'mehmet aydin' listede yok; listedeki 'Ezgi AYDIN' ile karistirilmamali."""
-        s = self._isle("mehmet aydın MUSTAFA AYDIN Ziraat Mobil Havale", 600.0)
+        """'umut aydin' listede yok; listedeki 'Ezgi AYDIN' ile karistirilmamali."""
+        s = self._isle("umut aydın DEVRİM AYDIN Ziraat Mobil Havale", 600.0)
         self.assertNotEqual(s["cocuk_ad"], "Ezgi AYDIN")
         self.assertEqual(s["tc"], "")
 
@@ -622,6 +618,44 @@ class SaltOkunurKlasor(unittest.TestCase):
             (Path(gecici) / "ayarlar.json").write_text("{bozuk", encoding="utf-8")
             veri = depo.yukle()
             self.assertEqual(veri["aciklama_sablonu"], depo.VARSAYILAN["aciklama_sablonu"])
+
+    def test_bozuk_ayar_dosyasi_kenara_konur(self):
+        """Sifreler ve girilmis kayitlarin listesi sessizce ezilmemeli."""
+        for icerik in (b'{"girilenler": {"20260521|F1', b"\xff\xfe\x00", b"[1, 2]"):
+            with self.subTest(icerik=icerik), tempfile.TemporaryDirectory() as gecici:
+                depo.program_klasoru = lambda: Path(gecici)
+                depo.ayar_dosyasi().write_bytes(icerik)
+                self.assertTrue(depo.kaydet(depo.yukle()))
+                self.assertEqual(depo.bozuk_ayar_dosyasi().read_bytes(), icerik)
+
+    def test_yarida_kalan_kayit_eskisini_bozmaz(self):
+        with tempfile.TemporaryDirectory() as gecici:
+            depo.program_klasoru = lambda: Path(gecici)
+            depo.kaydet({"girilenler": {"iz": 1}})
+            with mock.patch("os.fsync", side_effect=OSError("disk dolu")):
+                self.assertFalse(depo.kaydet({"girilenler": {}}))
+            self.assertEqual(depo.yukle()["girilenler"], {"iz": 1})
+            self.assertEqual([p.name for p in Path(gecici).iterdir()], ["ayarlar.json"])
+
+    def test_varsayilan_ayarlar_degismez(self):
+        with tempfile.TemporaryDirectory() as gecici:
+            depo.program_klasoru = lambda: Path(gecici)
+            depo.yukle()["girilenler"]["iz"] = 1
+            self.assertEqual(depo.yukle()["girilenler"], {})
+
+
+class ExcelCiktisi(unittest.TestCase):
+    def test_aciklama_formul_olarak_yazilmaz(self):
+        """Aciklamayi odemeyi yapan yazar; Excel'de calismamali."""
+        metin = '=HYPERLINK("http://ornek.test","tikla")'
+        satir = {"satir_no": 1, "tarih": date(2026, 5, 21), "evrak_no": "F1",
+                 "aciklama": metin, "tutar": 100.0, "tc_sutunu": ""}
+        sonuc = satirlari_eslestir([satir], cocuk_listesi_yukle(LISTE))
+        with tempfile.TemporaryDirectory() as gecici:
+            wb = openpyxl.load_workbook(excel_cikti(sonuc, Path(gecici) / "c.xlsx"))
+            hucre = wb.active["H2"]
+            wb.close()
+        self.assertEqual((hucre.data_type, hucre.value), ("s", metin))
 
 
 if __name__ == "__main__":

@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-DEMO calistirici — musteriye gonderilecek ciktilari uretir.
+DEMO calistirici — ornek ciktilari uretir.
 
-Akis: gercek Mayis ekstresini oku -> sahte cocuk listesiyle eslestir ->
+Akis: uydurma ekstreyi oku -> uydurma cocuk listesiyle eslestir ->
 HTML rapor + PNG gorsel + Excel cikti uret.
 """
 import sys

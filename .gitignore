@@ -13,6 +13,8 @@ dist/
 # Programin kendi urettikleri
 cikti/
 ayarlar.json
+ayarlar.json.tmp
+ayarlar.bozuk.json
 tarayici_profili/
 *.log
 

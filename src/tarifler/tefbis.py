@@ -11,8 +11,8 @@ MEBBIS/TEFBIS girisini kendi tarayicisinda kendisi yapar; motor yalnizca
 girisin tamamlanmasini bekler ve kullanicinin kendi yetkisiyle, kendi
 verisini, kendi yerine girer.
 
-Ekran akisi (musterinin ekran kaydindan cikarildi)
---------------------------------------------------
+Ekran akisi
+-----------
   modul sekmesi (Okul Oncesi Birimleri / Okul Aile Birlikleri)
     -> sol menu: Gelir Islemleri > ilgili gelir turu
     -> Odeyen Tipi (Ogrenciler / Veliler)

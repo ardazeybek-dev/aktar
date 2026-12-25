@@ -2,9 +2,8 @@
 """
 test_verisi_uret.py — Testler icin UYDURMA ekstre ve ogrenci listesi uretir.
 
-Testler eskiden musterinin gercek banka ekstresini kullaniyordu. Gercek veri
-(kisi adlari, T.C. numaralari, banka hareketleri) projede tutulmamali; bu
-yuzden ayni zorluktaki senaryolar tamamen uydurma verilerle uretiliyor.
+Gercek veri (kisi adlari, T.C. numaralari, banka hareketleri) projede
+tutulmaz; zor senaryolar tamamen uydurma verilerle uretilir.
 
 Uretilenler:
     demo/test_ekstre.xlsx   - 41 hareket, baslik satiri 12. satirda

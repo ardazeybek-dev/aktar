@@ -10,7 +10,10 @@ ayni veli her ay tekrar sorulmasin. Bu dosya kullanicinin bilgisayarinda kalir.
 """
 from __future__ import annotations
 
+import contextlib
+import copy
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -51,14 +54,27 @@ def ayar_dosyasi() -> Path:
     return program_klasoru() / "ayarlar.json"
 
 
+def bozuk_ayar_dosyasi() -> Path:
+    """Okunamayan ayar dosyasi silinmez, bu adla kenara konur."""
+    return program_klasoru() / "ayarlar.bozuk.json"
+
+
 def yukle() -> dict:
     yol = ayar_dosyasi()
-    veri = dict(VARSAYILAN)
+    veri = copy.deepcopy(VARSAYILAN)
     if yol.exists():
         try:
-            veri.update(json.loads(yol.read_text(encoding="utf-8")))
-        except (json.JSONDecodeError, OSError):
-            pass                     # bozuk dosya varsayilanla acilsin
+            okunan = json.loads(yol.read_text(encoding="utf-8"))
+            if not isinstance(okunan, dict):
+                raise ValueError("ayar dosyasi sozluk degil")
+            veri.update(okunan)
+        except ValueError:           # bozuk json ya da bozuk kodlama
+            # Program varsayilanla acilir ama dosyanin ustune yazilmaz: icinde
+            # sifreler ve panele daha once girilen kayitlarin listesi var.
+            with contextlib.suppress(OSError):
+                os.replace(yol, bozuk_ayar_dosyasi())
+        except OSError:
+            pass
     _tek_sifreden_goc(veri)
     return veri
 
@@ -79,13 +95,23 @@ def _tek_sifreden_goc(veri: dict) -> None:
 
 
 def kaydet(veri: dict) -> bool:
-    """Ayarlari diske yazar. Yazamazsa program yine calisir, False doner."""
+    """Ayarlari diske yazar. Yazamazsa program yine calisir, False doner.
+
+    Once yan dosyaya yazilir, sonra yer degistirilir: disk dolarsa ya da
+    elektrik kesilirse eski ayarlar oldugu gibi kalir.
+    """
     yol = ayar_dosyasi()
+    gecici = yol.with_name("ayarlar.json.tmp")
     try:
-        yol.write_text(json.dumps(veri, ensure_ascii=False, indent=2),
-                       encoding="utf-8")
+        with gecici.open("w", encoding="utf-8") as f:
+            json.dump(veri, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(gecici, yol)
         return True
     except OSError:
+        with contextlib.suppress(OSError):
+            gecici.unlink(missing_ok=True)
         return False                 # salt okunur ortamda program yine calissin
 
 
