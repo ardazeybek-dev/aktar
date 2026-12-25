@@ -230,6 +230,33 @@ def satirlari_oku(dosya: str | Path) -> list[dict]:
     return kayitlar
 
 
+def diger_sayfalar(dosya: str | Path) -> list[str]:
+    """Icinde hareket olan ama OKUNMAYAN sayfalarin adlari.
+
+    Yalnizca dosya kaydedilirken acik olan sayfa okunur. Her ayi ayri sayfada
+    tutan bir dosyada obur aylar sessizce atlanirdi; arayuz bunu soyler.
+    """
+    try:
+        wb, gecici = calisma_kitabi_ac(Path(dosya))
+    except Exception:
+        return []
+    acik = wb.active.title
+    adlar = []
+    for ws in wb.worksheets:
+        if ws.title == acik:
+            continue
+        try:
+            baslik, harita = baslik_satirini_bul(ws)
+        except EkstreHatasi:
+            continue
+        sutun = harita["tarih"]
+        if any(len(row) > sutun and tarih_parse(row[sutun]) is not None
+               for row in ws.iter_rows(min_row=baslik + 1, values_only=True)):
+            adlar.append(ws.title)
+    wb.close()
+    return adlar
+
+
 if __name__ == "__main__":
     import sys
     for k in satirlari_oku(sys.argv[1]):
