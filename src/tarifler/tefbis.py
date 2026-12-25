@@ -256,12 +256,20 @@ class TefbisTarifi(Tarif):
 
         tamam = motor.dugme("tamam", bekle=5)
         if tamam is not None:
+            pencere = motor.sayfa
+            onaylandi = True
             try:
                 tamam.click()
-                motor.sayfa_dursun(600)
-                motor._log("imzalayan onaylandı")
             except Exception:
-                pass
+                # Tamam pencereyi kapatir: tiklama bitmeden kapanirsa hata
+                # gelir ama onay verilmistir. Pencere hala aciksa verilmemistir.
+                onaylandi = pencere.is_closed()
+            motor._log("imzalayan onaylandı" if onaylandi else
+                       "UYARI: imzalayan onaylanamadı, bu kaydı panelden kontrol edin")
+            try:
+                motor.sayfa_dursun(600)
+            except Exception:
+                pass                    # pencere kapandi, beklenecek bir sey yok
 
         # 2) kayit ciktisi ekrani acilir; yazdirmiyoruz, kapatip donuyoruz
         motor.acilan_pencereye_gec(3.0)
