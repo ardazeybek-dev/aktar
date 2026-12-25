@@ -12,6 +12,8 @@ import unittest
 from datetime import date
 from pathlib import Path
 
+import openpyxl
+
 KOK = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(KOK / "src"))
 
@@ -104,6 +106,49 @@ class EkstreOkuma(unittest.TestCase):
         self.assertEqual(satir, 12)                  # sabit yazilmadi, bulundu
         self.assertIn("tarih", harita)
         self.assertIn("aciklama", harita)
+
+    def test_baslik_yazimi_degisse_de_bulunur(self):
+        """Python'un lower() islevi 'TARİH' ve 'AÇIKLAMA' yazimini tanimaz."""
+        with tempfile.TemporaryDirectory() as gecici:
+            for no, baslik in enumerate((
+                ["TARİH", "FİŞ NO", "AÇIKLAMA", "İŞLEM TUTARI", "T.C. KİMLİK NO"],
+                ["İşlem Tarihi", "Dekont No", "Açıklama", "Tutar", "TC Kimlik No"],
+                ["ISLEM TARIHI", "FIS NO", "ISLEM ACIKLAMASI", "TUTAR", "TCKN"],
+            )):
+                kitap = openpyxl.Workbook()
+                sayfa = kitap.active
+                sayfa.append(["SAYIN ÖRNEK KREŞ"])
+                sayfa.append(["01.12.2026 - 31.12.2026 TARİHLERİ ARASI, AÇIKLAMA İÇERİR"])
+                sayfa.append(baslik)
+                sayfa.append(["01.12.2026", "55", "AYŞE YILMAZ", "1.250,00", 10000000146])
+                yol = Path(gecici) / f"{no}.xlsx"
+                kitap.save(yol)
+                kayit, = satirlari_oku(yol)
+                self.assertEqual(
+                    (kayit["tarih"], kayit["evrak_no"], kayit["tutar"], kayit["tc_sutunu"]),
+                    (date(2026, 12, 1), "55", 1250.0, "10000000146"), baslik)
+                bilgi = ust_bilgi_oku(yol)
+                self.assertEqual(bilgi["kurum"], "ÖRNEK KREŞ")
+                self.assertEqual(bilgi["donem"], "01.12.2026 - 31.12.2026")
+
+    def test_basligi_bulunamayan_dosya_kilitli_kalmaz(self):
+        """Dosya acik kalirsa kullanici programi kapatmadan basligi duzeltemez."""
+        with tempfile.TemporaryDirectory() as gecici:
+            yol = Path(gecici) / "yanlis.xlsx"
+            kitap = openpyxl.Workbook()
+            kitap.active.append(["Bu", "ekstre", "degil"])
+            kitap.save(yol)
+            for oku in (satirlari_oku, cocuk_listesi_yukle):
+                with self.assertRaises(Exception) as hata:
+                    oku(yol)
+                self.assertIn("bulunamadi", str(hata.exception))
+                yol.rename(yol.with_suffix(".tmp")).rename(yol)
+
+    def test_valor_tarihi_islem_tarihi_sanilmaz(self):
+        kitap = openpyxl.Workbook()
+        kitap.active.append(["Valör Tarihi", "İşlem Tarihi", "Açıklama", "Tutar"])
+        _, harita = baslik_satirini_bul(kitap.active)
+        self.assertEqual(harita["tarih"], 1)
 
     def test_satirlar(self):
         satirlar = satirlari_oku(EKSTRE)

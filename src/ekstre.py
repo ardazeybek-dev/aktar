@@ -14,14 +14,16 @@ from pathlib import Path
 
 import openpyxl
 
+from eslestir import normalize
 from excel_ac import calisma_kitabi_ac, temizle
 
-# Ekstre basligindaki sutunlarin hangi anahtar kelimeyle bulunacagi
+# Ekstre basligindaki sutunlarin hangi anahtar kelimeyle bulunacagi.
+# Basliklar once normalize edilir ("İŞLEM TUTARI" -> "islem tutari").
 SUTUN_ANAHTARLARI = {
     "tarih": ("tarih",),
-    "evrak_no": ("fiş no", "fis no", "evrak", "dekont", "işlem no", "islem no"),
-    "aciklama": ("açıklama", "aciklama"),
-    "tutar": ("işlem tutarı", "islem tutari", "tutar"),
+    "evrak_no": ("fis no", "evrak", "dekont", "islem no"),
+    "aciklama": ("aciklama",),
+    "tutar": ("islem tutari", "tutar"),
     "bakiye": ("bakiye",),
     # Kullanicinin ekstreye kendi ekledigi T.C. sutunu (varsa oncelikle kullanilir)
     "tc_sutunu": ("t.c", "tc kimlik", "tckn", "kimlik no", "tc no"),
@@ -29,7 +31,7 @@ SUTUN_ANAHTARLARI = {
 
 # Alt bilgi / uyari metinlerini yakalamak icin (bu satirlar hareket degildir)
 DIP_NOT_IZLERI = (
-    "taraflar arasında", "merkez:", "ticaret sicil", "www.", "borç:", "alacak:",
+    "taraflar arasinda", "merkez:", "ticaret sicil", "www.", "borc:", "alacak:",
 )
 
 
@@ -48,21 +50,18 @@ def baslik_satirini_bul(ws, tarama_derinligi: int = 30) -> tuple[int, dict[str, 
     """
     for i, row in enumerate(ws.iter_rows(min_row=1, max_row=tarama_derinligi,
                                          values_only=True), start=1):
-        hucreler = [_metin(c).lower() for c in row]
-        if not any("tarih" == h or h.startswith("tarih") for h in hucreler):
-            continue
-        if not any("çıklama" in h or "ciklama" in h for h in hucreler):
-            continue
+        # Uzun hucre baslik degil cumledir ("... tarihleri arasindaki ...").
+        hucreler = [h if len(h) <= 40 else "" for h in (normalize(_metin(c)) for c in row)]
 
         harita: dict[str, int] = {}
         for alan, anahtarlar in SUTUN_ANAHTARLARI.items():
             for idx, h in enumerate(hucreler):
-                if not h:
+                if not h or (alan == "tarih" and "valor" in h):
                     continue
                 if any(a in h for a in anahtarlar):
                     harita.setdefault(alan, idx)
                     break
-        if "tarih" in harita and "aciklama" in harita:
+        if "tarih" in harita and harita.get("aciklama", harita["tarih"]) != harita["tarih"]:
             return i, harita
 
     raise EkstreHatasi(
@@ -131,7 +130,7 @@ def tutar_parse(v):
 
 
 def _dip_not_mu(aciklama: str) -> bool:
-    d = aciklama.lower()
+    d = normalize(aciklama)
     return any(iz in d for iz in DIP_NOT_IZLERI)
 
 
@@ -152,9 +151,9 @@ def ust_bilgi_oku(dosya: str | Path) -> dict:
         if not hucreler:
             continue
         satir = " ".join(hucreler)
-        d = satir.lower()
+        d = normalize(satir)
 
-        if not bilgi["kurum"] and d.startswith("sayın"):
+        if not bilgi["kurum"] and d.startswith("sayin"):
             bilgi["kurum"] = satir.split(" ", 1)[1].strip()
         elif not bilgi["donem"] and "tarihleri aras" in d:
             m = re.search(r"(\d{2}\.\d{2}\.\d{4})\s*-\s*(\d{2}\.\d{2}\.\d{4})", satir)
@@ -167,7 +166,7 @@ def ust_bilgi_oku(dosya: str | Path) -> dict:
             if m:
                 bilgi["iban"] = m.group(0)
 
-        if "açıklama" in d and "tarih" in d:
+        if "aciklama" in d and "tarih" in d:
             break
 
     wb.close()
@@ -190,7 +189,11 @@ def satirlari_oku(dosya: str | Path) -> list[dict]:
         raise EkstreHatasi(f"Excel dosyasi acilamadi: {e}") from e
 
     ws = wb.active
-    baslik, harita = baslik_satirini_bul(ws)
+    try:
+        baslik, harita = baslik_satirini_bul(ws)
+    except EkstreHatasi:
+        wb.close()                              # yoksa dosya kilitli kalir
+        raise
 
     def al(row, alan):
         idx = harita.get(alan)

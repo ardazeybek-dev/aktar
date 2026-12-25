@@ -197,6 +197,7 @@ def cocuk_listesi_yukle(dosya: str | Path) -> list[dict]:
             break
 
     if baslik_no is None:
+        wb.close()                              # yoksa dosya kilitli kalir
         raise EslestirmeHatasi(
             "Cocuk listesinde 'Ad Soyad' ve 'TC' sutunlari bulunamadi. "
             "Ornek dosyadaki basliklari kullanin.")
