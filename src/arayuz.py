@@ -35,7 +35,7 @@ from eslestir import (EslestirmeHatasi, cocuk_listesi_yukle,    # noqa: E402
 from rapor import excel_cikti, html_rapor, ozet                 # noqa: E402
 
 BASLIK = "AKTAR"
-SURUM = "1.0.1"
+SURUM = "1.0.2"
 
 R = {
     "zemin": "#2f3e50",
